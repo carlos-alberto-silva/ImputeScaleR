@@ -1,0 +1,9 @@
+^readme$
+^data-raw$
+^LICENSE\.md$
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.github$
+^\.git$
+^\.gitignore$
+^\.gitattributes$

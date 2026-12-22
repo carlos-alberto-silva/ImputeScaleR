@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:transparent}canvas{display:block}</style><canvas id="c" width="1036" height="1200"></canvas><script src="art.js"></script><script>
+const g=document.getElementById('c').getContext('2d'),X=518,Y=600,hex=r=>[...Array(6)].map((_,k)=>[X+r*Math.sin(k*Math.PI/3),Y-r*Math.cos(k*Math.PI/3)]);
+g.save();poly(g,hex(585));g.clip();const q=g.createLinearGradient(0,0,0,1200);q.addColorStop(0,'#2f6c8e');q.addColorStop(1,'#440154');g.fillStyle=q;g.fillRect(0,0,1036,1200);
+// A 4 x 4 pixel grid; one pixel is lifted out and holds the forest.
+const tw=168,th=82,cy=668,P=(i,j)=>[X+(i-j)*tw/2,cy+(i+j-4)*th/2];
+for(let i=0;i<4;i++)for(let j=0;j<4;j++)poly(g,[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],vir([[.25,.4,.55,.7],[.42,.5,.62,.8],[.55,.66,.74,.6],[.72,.82,.62,.45]][i][j]),'#ffffff',5);
+const c=[P(1,1),P(2,1),P(2,2),P(1,2)];poly(g,c,ACCENT,'#fff',5);
+const w=222,h=106,y=505,b=[[X,y-h],[X+w,y],[X,y+h],[X-w,y]];
+poly(g,[b[3],b[1],c[1],c[2],c[3]],'#fde7254d');
+poly(g,[b[3],b[2],[X,y+h+26],[X-w,y+26]],'#5b4a72');poly(g,[b[2],b[1],[X+w,y+26],[X,y+h+26]],'#33204d');poly(g,b,'#6dcd59',ACCENT,9);
+const e=satellite(g,X+18,182,1.02,true);for(const [a,b] of [[-128,-6],[-30,-62],[74,-48]])poly(g,[[e[0]-3,e[1]],[X+a-7,y+b],[X+a+7,y+b],[e[0]+3,e[1]]],'#9dff8acc');
+const G='#14534a',D='#1f7a5c';symbol(g,X+22,y-34,238,'#ffffff','#4a2f27');shrub(g,X-52,y-32,26,D);cypress(g,X-118,y+10,205,'#c5efd0','#4a2f27');fan(g,X-64,y+20,30,G);oak(g,X+116,y+16,178,'#fbe98a','#4a2f27');shrub(g,X+62,y+36,28,D);symbol(g,X-14,y+62,165,'#d9f0dc','#4a2f27');fan(g,X+36,y+76,27,G);shrub(g,X-62,y+64,24,D);shrub(g,X+168,y+12,20,G);
+title(g,X,938,108,'#fff',true);g.restore();poly(g,hex(573),null,'#25053a',36);
+</script>

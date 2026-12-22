@@ -1,0 +1,27 @@
+Package: ImputeScaleR
+Type: Package
+Title: Scale Field Samples to Landscapes by Nearest Neighbour Imputation
+Version: 0.0.1
+Authors@R: person("Carlos Alberto", "Silva", email = "c.silva@ufl.edu",
+    role = c("aut", "cph", "cre"))
+Description: Imputes complete field records, such as tree lists or
+    three-dimensional fuel voxels, to 'ICESat-2' segments, 'GEDI' footprints
+    and wall-to-wall pixels. Offers random forest proximity, most similar
+    neighbour, gradient nearest neighbour and other distances. Models are
+    trained in R and converted to 'Google Earth Engine'
+    <https://earthengine.google.com/> objects, or trained in 'Earth Engine'.
+License: GPL-3
+URL: https://github.com/carlos-alberto-silva/ImputeScaleR
+BugReports: https://github.com/carlos-alberto-silva/ImputeScaleR/issues
+LazyData: true
+LazyDataCompression: xz
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: data.table, jsonlite, randomForest, graphics, grDevices, stats,
+    utils
+Suggests: ccaPP, fastICA, gower, htmlwidgets, nnet, png, reticulate, rgl,
+    sf, terra,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0

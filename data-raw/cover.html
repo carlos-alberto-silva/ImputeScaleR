@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style><canvas id="c" width="2400" height="760"></canvas><script src="art.js"></script><script>
+const g=document.getElementById('c').getContext('2d'),W=2400,H=760;let q=g.createLinearGradient(0,0,0,600);q.addColorStop(0,'#cfe3ee');q.addColorStop(1,'#f6faf4');g.fillStyle=q;g.fillRect(0,0,W,H);
+// Misty pine ridges, then a dark foreground that carries the name.
+const wave=(b,a,f,p)=>x=>b+a*Math.sin(x*f+p)+a*.45*Math.sin(x*f*2.4+p*2);
+[[330,34,.0030,.4,'#c2dbe0',62],[415,30,.0037,2.2,'#9cc6cd',84],[500,24,.0033,4.1,'#6fa9b4',108]].forEach(([b,a,f,p,c,t])=>{const r=wave(b,a,f,p);g.fillStyle=c;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=8)g.lineTo(x,r(x));g.lineTo(W,H);g.fill();for(let x=-20;x<W+20;x+=t*U(.2,.42))symbol(g,x,r(x)+t*.12,t*U(.65,1.15),c,c)});
+const f=wave(574,8,.0028,1);q=g.createLinearGradient(0,580,0,H);q.addColorStop(0,'#31577f');q.addColorStop(1,'#3a0a55');g.fillStyle=q;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=8)g.lineTo(x,f(x));g.lineTo(W,H);g.fill();
+const m=landscape(g,1085,300,14,70,31,.75,[10,3],58),cx=1985,cy=590,w=370,h=116,big=[[cx,cy-h],[cx+w,cy],[cx,cy+h],[cx-w,cy]];
+g.fillStyle='#fde72559';g.beginPath();[m[0],big[0],big[3],m[3],m[2]].slice(0,3).concat([m[2]]).forEach((p,k)=>k?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fill();
+g.strokeStyle='#44015a';g.lineWidth=4;g.setLineDash([13,9]);for(const [a,b] of [[m[0],big[0]],[m[2],big[3]]]){g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()}g.setLineDash([]);
+const e=satellite(g,760,62,1.05);for(const [x,y] of [[800,300],[850,322],[900,344]])poly(g,[[e[0]-2,e[1]],[x-6,y],[x+6,y],[e[0]+2,e[1]]],'#12c04e99');
+plot(g,cx,cy,w,h,500,14);
+title(g,580,680,124,'#fff');g.font='600 32px "Segoe UI", Arial';g.fillStyle='#d9e6f2';g.fillText('From field plots to landscapes: every pixel inherits a full field record',588,743);
+const im=new Image();im.onload=()=>{const L=580,V=L*im.width/im.height;g.drawImage(im,34,(H-L)/2,V,L)};im.src='logo.png';
+</script>
