@@ -99,24 +99,21 @@
 #' head(place_records(fit, find_neighbors(fit, cells), cells$x, cells$y))
 "fuel_example"
 
-#' Simulated wildlife survey
+#' Virtual pine forest with storm damage
 #'
-#' Camera-trap detections at 150 sites, including sites where nothing was
-#' detected. **All simulated.**
+#' The pines of an 80 x 80 m area imputed near Panama City, Florida, for trying
+#' the 3-D views. Sizes, species, broken tops and dead trees come from real FIA
+#' plots. Leaning and down trees are inferred from FIA wind and weather damage
+#' codes. **Tree positions, lean angles and fall directions are simulated**, and
+#' the hardwoods of the same plots are left out.
 #'
-#' @format A list with
-#' * `detections`: `site_id`, `species` and number of `detections`;
-#' * `sites`: `site_id`, `richness`, presence (0/1) of `deer`, `quail`, `otter`
-#'   and `panther`, detections `per_100_nights` and camera `nights`;
-#' * `predictors`: `site_id`, `forest_cover` and `water_distance` (scaled, with
-#'   noise).
-#' @source Simulated; see `data-raw/datasets.R` in the source repository.
-#' @examples
-#' w <- wildlife_example
-#' seen <- field_records(w$detections, id = "site_id", attributes = w$sites)
-#' fit <- fit_imputation(w$predictors, seen, ref_id = w$predictors$site_id,
-#'                       x_vars = c("forest_cover", "water_distance"),
-#'                       method = "euclidean")
-#' new <- data.frame(forest_cover = c(0.9, 0.1), water_distance = c(0.8, 0.1))
-#' get_records(fit, find_neighbors(fit, new))
-"wildlife_example"
+#' @format A data frame with one row per pine: `x`, `y` (UTM 16N, m; inside
+#'   `florida_dem.tif` of the folder `extdata`), `dbh` (cm), `ht` (m, before any
+#'   breakage), `species`, `common`, `crown_ratio`, `status`, `broken_ht` (m),
+#'   `lean` and `azimuth` (degrees), and `lean_simulated`.
+#' @source FIA DataMart; see [florida_plots].
+#' @examplesIf interactive() && requireNamespace("rgl", quietly = TRUE)
+#' pine <- system.file("extdata", "pine_evolveduk.obj.txt", package = "ImputeScaleR")
+#' plot_scene_3d(pine_forest, form = "cone", style = "lines")
+#' plot_scene_3d(pine_forest, models = c(default = pine), max_faces = 4e6)
+"pine_forest"

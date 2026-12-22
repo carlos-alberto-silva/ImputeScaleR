@@ -7,13 +7,13 @@
 extract_predictors(stack, points, bands = NULL, scale = 30)
 }
 \arguments{
-\item{stack}{Earth Engine image.}
+\item{stack}{Earth Engine image, or a \code{SpatRaster} on your computer.}
 
 \item{points}{\code{sf} or \code{SpatVector} points.}
 
 \item{bands}{Band names; all by default.}
 
-\item{scale}{Scale in metres.}
+\item{scale}{Scale in metres. Local rasters are read at their own resolution.}
 }
 \value{
 A data frame with \code{row}, the row of \code{points}, and one column per

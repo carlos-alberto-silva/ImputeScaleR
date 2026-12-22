@@ -104,6 +104,15 @@ find_neighbors <- function(object, newdata, k = object$k, keep = NULL) {
   }
 }
 
+# Standard error of prediction from the disagreement of k neighbors: their
+# weighted variance, unbiased, plus the error of the mean itself.
+.is_se <- function(y, w) {
+  s2 <- rowSums(w^2)
+  m <- rowSums(w * y)
+  v <- pmax(rowSums(w * y^2) - m^2, 0) / (1 - s2)
+  sqrt(v * (1 + s2))
+}
+
 #' Get the field records of imputed neighbors
 #'
 #' @param object An `imputer`.

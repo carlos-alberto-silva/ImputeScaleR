@@ -79,7 +79,12 @@ get_imagery <- function(source = "sentinel2", extent, crs, scale = 10,
         filterDate(dates[1L], dates[2L])$select(list("R", "G", "B"))$mosaic(),
       stop("Unknown image source or missing file: ", source, call. = FALSE))
   }
-  .is_scene_raster(source, extent, crs, scale, buffer, "near")[[1:3]]
+  r <- .is_scene_raster(source, extent, crs, scale, buffer, "near")[[1:3]]
+  # 255 would become missing when the image is saved in 8 bits.
+  if (isTRUE(max(terra::minmax(r, compute = TRUE)) == 255)) {
+    r <- terra::clamp(r, upper = 254)
+  }
+  r
 }
 
 .is_scene_raster <- function(source, extent, crs, scale, buffer, method) {
@@ -534,19 +539,40 @@ plot_scene_3d <- function(trees, dem = NULL, image = NULL, form = "ellipsoid",
                   title = "Species (positions simulated)", bty = "n", cex = 1.1)
   }
   rgl::aspect3d("iso")
-  rgl::view3d(theta = theta, phi = phi, zoom = zoom)
-  if (!is.null(file)) {
-    if (grepl("html$", file)) {
-      w <- rgl::rglwidget(width = size[1L], height = size[2L])
-      htmlwidgets::saveWidget(w, normalizePath(file, mustWork = FALSE),
-                              selfcontained = nzchar(Sys.which("pandoc")),
-                              title = "Imputed forest (simulated positions)")
-    } else {
-      rgl::snapshot3d(file, webshot = FALSE)
-    }
-  }
+  .is_scene_view(theta, phi, zoom)
+  .is_scene_save(file, size, "Imputed forest (simulated positions)")
   attr(t, "colors") <- pal
   invisible(t)
+}
+
+# Turn the scene about its vertical axis by `theta`, then tilt it. The angle
+# `theta` of rgl::view3d() would roll the horizon instead.
+.is_scene_view <- function(theta, phi, zoom) {
+  rgl::view3d(theta = 0, phi = phi, zoom = zoom)
+  m <- rgl::par3d("userMatrix") %*% rgl::rotationMatrix(theta * pi / 180, 0, 0, 1)
+  rgl::par3d(userMatrix = m)
+}
+
+.is_scene_save <- function(file, size, title) {
+  if (is.null(file)) return(invisible())
+  if (grepl("html$", file)) {
+    w <- rgl::rglwidget(width = size[1L], height = size[2L])
+    htmlwidgets::saveWidget(w, normalizePath(file, mustWork = FALSE),
+                            selfcontained = nzchar(Sys.which("pandoc")), title = title)
+  } else {
+    rgl::snapshot3d(file, webshot = FALSE)
+  }
+  invisible()
+}
+
+# Files in 8 bits use 255 for missing values. A pixel with some bands missing is
+# therefore a bright one, not a gap.
+.is_scene_bright <- function(v) {
+  miss <- is.na(v)
+  gap <- rowSums(miss, dims = 2L) == dim(v)[3L]
+  v[miss] <- 255
+  v[rep(gap, dim(v)[3L])] <- 0
+  v
 }
 
 .is_scene_ground <- function(t, dem, image, ox, oy, exaggerate) {
@@ -572,7 +598,7 @@ plot_scene_3d <- function(trees, dem = NULL, image = NULL, form = "ellipsoid",
   }
   e <- as.numeric(as.vector(terra::ext(image)))
   v <- terra::as.array(image)[, , 1:3]
-  v[is.na(v)] <- 0
+  v <- .is_scene_bright(v)
   png <- tempfile(fileext = ".png")
   grDevices::png(png, ncol(image), nrow(image))
   graphics::par(mar = c(0, 0, 0, 0))

@@ -3,7 +3,7 @@
 #' Field records to impute
 #'
 #' Holds anything recorded at field plots, sites, scans or transects: a tree
-#' list, fuel voxels, a species list, wildlife detections, photographs. Every
+#' list, fuel voxels, a plant species list, photographs. Every
 #' plot is linked to its records and to one row of summary attributes. The
 #' attributes train the supervised methods and can be mapped and validated; the
 #' records are passed on untouched, whatever they are.
@@ -24,13 +24,6 @@
 #' ground (not elevation). [place_records()] then sets them in the landscape.
 #' Records without coordinates can only be given simulated positions, by
 #' [simulate_positions()].
-#'
-#' @section Counts and wildlife:
-#' Include plots where nothing was found, otherwise absence cannot be imputed;
-#' presence-only data do not suit the method. Give attributes that are
-#' comparable among plots, such as detections per unit of effort. An imputed
-#' record says that a pixel resembles plots where it was recorded, not that it
-#' is there now.
 #'
 #' @param data Optional data frame with any number of records per plot.
 #' @param id Name of the plot identifier, in `data` and in `attributes`.

@@ -7,8 +7,9 @@ for(let i=0;i<4;i++)for(let j=0;j<4;j++)poly(g,[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j
 const c=[P(1,1),P(2,1),P(2,2),P(1,2)];poly(g,c,ACCENT,'#fff',5);
 const w=222,h=106,y=505,b=[[X,y-h],[X+w,y],[X,y+h],[X-w,y]];
 poly(g,[b[3],b[1],c[1],c[2],c[3]],'#fde7254d');
-poly(g,[b[3],b[2],[X,y+h+26],[X-w,y+26]],'#5b4a72');poly(g,[b[2],b[1],[X+w,y+26],[X,y+h+26]],'#33204d');poly(g,b,'#6dcd59',ACCENT,9);
-const e=satellite(g,X+18,182,1.02,true);for(const [a,b] of [[-128,-6],[-30,-62],[74,-48]])poly(g,[[e[0]-3,e[1]],[X+a-7,y+b],[X+a+7,y+b],[e[0]+3,e[1]]],'#9dff8acc');
-const G='#14534a',D='#1f7a5c';symbol(g,X+22,y-34,238,'#ffffff','#4a2f27');shrub(g,X-52,y-32,26,D);cypress(g,X-118,y+10,205,'#c5efd0','#4a2f27');fan(g,X-64,y+20,30,G);oak(g,X+116,y+16,178,'#fbe98a','#4a2f27');shrub(g,X+62,y+36,28,D);symbol(g,X-14,y+62,165,'#d9f0dc','#4a2f27');fan(g,X+36,y+76,27,G);shrub(g,X-62,y+64,24,D);shrub(g,X+168,y+12,20,G);
+const Q=plate(g,X,y,w,h,4)[1];
+const e=satellite(g,X+12,176,1.02,true);for(const [a,b] of [[-128,-6],[-30,-62],[74,-48]])poly(g,[[e[0]-3,e[1]],[X+a-7,y+b],[X+a+7,y+b],[e[0]+3,e[1]]],'#9dff8acc');
+// SVS trees of six species over saw palmetto, shrubs and a down log.
+sd=41;[[.12,.2,'PITA',262],[.24,.72,'TAAS',232],[.34,.36,'QUNI',188],[.2,.46,'PIEL',285],[.72,.16,'LIST2',192],[.52,.5,'u',30],[.4,.86,'u',30],[.86,.42,'u',30],[.62,.3,'PIPA2',262],[.5,.74,'PITA',222],[.7,.62,'u',28],[.88,.68,'ACRU',150],[.72,.9,'u',30],[.93,.9,'u',26]].sort((a,b)=>a[0]+a[1]-b[0]-b[1]).forEach(([a,b,k,t])=>{const [x0,y0]=Q(a,b);k=='u'?under(g,x0,y0,t):tree(g,k,x0,y0,t*.8,true)});
 title(g,X,938,108,'#fff',true);g.restore();poly(g,hex(573),null,'#25053a',36);
 </script>

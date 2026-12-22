@@ -4,24 +4,48 @@
 \alias{map_attributes}
 \title{Attribute maps from a neighbor map}
 \usage{
-map_attributes(object, map, vars = NULL, weights = c("distance", "equal"))
+map_attributes(
+  object,
+  map,
+  vars = NULL,
+  weights = c("distance", "equal"),
+  uncertainty = FALSE,
+  calibration = NULL
+)
 }
 \arguments{
 \item{object}{A \code{imputer}.}
 
-\item{map}{Image from \code{\link[=map_neighbors]{map_neighbors()}}.}
+\item{map}{Result of \code{\link[=map_neighbors]{map_neighbors()}}: an Earth Engine image or a
+\code{SpatRaster}, computed locally or downloaded.}
 
 \item{vars}{Numeric columns of \code{object$plots}; all of them by default. Any
 column added there, for example volume, can be mapped too.}
 
 \item{weights}{Neighbor weighting; see \code{\link[=get_records]{get_records()}}.}
+
+\item{uncertainty}{Add a band \verb{<attribute>_se} with the standard error of
+prediction of every pixel? It needs a map with several neighbors, better
+five or more: it measures how much the plots most similar to the pixel
+disagree with each other.}
+
+\item{calibration}{Optional result of \code{\link[=cross_validate]{cross_validate()}} made with the same
+\code{k}. The standard errors are then multiplied by the ratio of the errors
+found for withheld plots to the errors expected.}
 }
 \value{
-An Earth Engine image with one band per attribute. Ratios such as
+An image of the same kind as \code{map} with one band per attribute. Ratios such as
 QMD are formed from averaged components, as they would be from the pooled
 records.
 }
 \description{
 Any plot attribute follows from the neighbors, so all layers are mutually
 consistent.
+}
+\details{
+The standard error describes one pixel compared with one new field
+plot. Errors of neighboring pixels are alike, so the uncertainty of a stand
+or landscape total does not follow from adding pixels as if they were
+independent. It cannot show conditions without any similar plot: read it
+next to \code{novelty}, where values above 1 mark extrapolation.
 }

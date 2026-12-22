@@ -9,11 +9,12 @@ extract_neighbors(object, map, points, scale = 30)
 \arguments{
 \item{object}{A \code{imputer}.}
 
-\item{map}{Image from \code{\link[=map_neighbors]{map_neighbors()}}.}
+\item{map}{Result of \code{\link[=map_neighbors]{map_neighbors()}}: an Earth Engine image or a
+\code{SpatRaster}, computed locally or downloaded.}
 
 \item{points}{\code{sf} or \code{SpatVector} points.}
 
-\item{scale}{Scale in metres.}
+\item{scale}{Scale in metres, for Earth Engine images.}
 }
 \value{
 The same table as \code{\link[=find_neighbors]{find_neighbors()}}, ready for

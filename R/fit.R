@@ -39,7 +39,8 @@
 #'   alternative), `"msnPP"` and `"nn"`.
 #' @param x_vars Predictor names. Defaults to all numeric columns of `x`, or
 #'   all bands of `stack`.
-#' @param stack Optional Earth Engine predictor image sampled at `x`.
+#' @param stack Optional predictors sampled at `x`: an Earth Engine image or a
+#'   `SpatRaster`.
 #' @param scale Sampling scale in metres when `stack` is used. Use the scale of
 #'   the intended map.
 #' @param k Default number of neighbors per target. `1` keeps the variance and
@@ -119,8 +120,15 @@ fit_imputation <- function(x, records, ref_id = NULL,
   if (is_fc && engine == "local") {
     stop("A FeatureCollection needs engine = 'gee'.", call. = FALSE)
   }
-  if (!is.null(stack) && is.null(x_vars)) {
-    x_vars <- unlist(.is_info(.is_ee()$Image(stack)$bandNames()))
+  if (!is.null(stack)) {
+    local <- .is_local(stack)
+    if (local && engine == "gee") {
+      stop("A local raster needs engine = 'local'.", call. = FALSE)
+    }
+    if (is.null(x_vars)) {
+      x_vars <- if (local) names(stack) else
+        unlist(.is_info(.is_ee()$Image(stack)$bandNames()))
+    }
   }
 
   # Resolve neighbors ------------------------------------------------------------

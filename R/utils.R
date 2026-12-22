@@ -75,7 +75,7 @@
       }))
     }
     for (j in seq_along(i)) {
-      o <- order(d2[j, ])[seq_len(k)]
+      o <- if (k == 1L) which.min(d2[j, ]) else order(d2[j, ])[seq_len(k)]
       id[i[j], ] <- o
       # Recompute from differences: the expanded form loses digits near zero.
       e <- zref[o, , drop = FALSE] - rep(zi[j, ], each = k)

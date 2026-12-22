@@ -75,7 +75,7 @@ An object of class \code{field_records}.
 }
 \description{
 Holds anything recorded at field plots, sites, scans or transects: a tree
-list, fuel voxels, a species list, wildlife detections, photographs. Every
+list, fuel voxels, a plant species list, photographs. Every
 plot is linked to its records and to one row of summary attributes. The
 attributes train the supervised methods and can be mapped and validated; the
 records are passed on untouched, whatever they are.
@@ -99,15 +99,6 @@ coordinates, because a plot is copied to many pixels) and \code{z} is height abo
 ground (not elevation). \code{\link[=place_records]{place_records()}} then sets them in the landscape.
 Records without coordinates can only be given simulated positions, by
 \code{\link[=simulate_positions]{simulate_positions()}}.
-}
-
-\section{Counts and wildlife}{
-
-Include plots where nothing was found, otherwise absence cannot be imputed;
-presence-only data do not suit the method. Give attributes that are
-comparable among plots, such as detections per unit of effort. An imputed
-record says that a pixel resembles plots where it was recorded, not that it
-is there now.
 }
 
 \examples{

@@ -16,14 +16,12 @@
       (r$scale * avg(r$num) / pmax(avg(r$den), 1e-9))^r$power
     }
   }), check.names = FALSE)
-  stats <- do.call(rbind, lapply(vars, function(v) {
-    e <- pred[[v]] - p[[v]][o]
-    m <- mean(p[[v]][o])
-    data.frame(attribute = v,
-               r = suppressWarnings(stats::cor(pred[[v]], p[[v]][o])),
-               rmsd = sqrt(mean(e^2)), rmsd_pct = 100 * sqrt(mean(e^2)) / m,
-               bias = mean(e), bias_pct = 100 * mean(e) / m)
-  }))
+  seen <- as.data.frame(p)[o, vars, drop = FALSE]
+  rownames(seen) <- NULL
+  stats <- if (length(vars)) .is_metrics(seen, pred)
+  se <- if (k > 1L) as.data.frame(lapply(stats::setNames(vars, vars), function(v) {
+    .is_se(matrix(as.numeric(p[[v]])[d], ncol = k), w)
+  }), check.names = FALSE)
   shared <- vapply(records$overlap, function(m) {
     a <- matrix(0, length(o), ncol(m))
     for (j in seq_len(k)) a <- a + m[d[, j], , drop = FALSE] * w[, j]
@@ -31,7 +29,7 @@
     t <- rowSums(a) + rowSums(b)
     mean(ifelse(t > 0, 2 * rowSums(pmin(a, b)) / t, 1))
   }, 1)
-  list(stats = stats, overlap = shared, pred = pred)
+  list(stats = stats, overlap = shared, pred = pred, seen = seen, se = se)
 }
 
 .is_random_nn <- function(obs, k) {
@@ -55,8 +53,16 @@
     overlap <- data.frame(measure = names(s$overlap),
                           imputed = unname(s$overlap), random_neighbor = rowMeans(r))
   }
+  uncertainty <- if (!is.null(s$se)) do.call(rbind, lapply(names(s$se), function(v) {
+    e <- abs(s$pred[[v]] - s$seen[[v]])
+    ratio <- sqrt(mean(e^2) / mean(s$se[[v]]^2))
+    data.frame(attribute = v, rmse = sqrt(mean(e^2)), expected = sqrt(mean(s$se[[v]]^2)),
+               error_ratio = ratio, within_90 = mean(e <= 1.645 * s$se[[v]]),
+               within_90_calibrated = mean(e <= 1.645 * ratio * s$se[[v]]))
+  }))
   structure(list(label = label, k = k, n = length(obs), stats = s$stats,
-                 overlap = overlap,
+                 overlap = overlap, observed = s$seen, se = s$se,
+                 uncertainty = uncertainty,
                  predictions = cbind(observed = obs, s$pred, as.data.frame(nn))),
             class = "imputation_validation")
 }
@@ -77,6 +83,12 @@
 #'   distribution, from 0 to 1 (Bray-Curtis similarity): trees per hectare over
 #'   DBH classes and basal area over species for tree lists, load over height
 #'   for voxels. Each is given next to its value for randomly chosen neighbors.
+#'   With `k` of 2 or more, `$uncertainty` checks the standard errors that
+#'   [map_attributes()] can map: the RMSE of the withheld plots, the RMSE
+#'   `expected` from the standard errors, their ratio, and the share of plots
+#'   within the 90 percent interval before and after multiplying by the ratio.
+#' @seealso [accuracy_metrics()] for RMSE, bias and other metrics, and
+#'   [plot.imputation_validation()] for the 1:1 figure.
 #' @export
 cross_validate <- function(x, records, ref_id = NULL,
                               method = "randomForest", k = 1L, folds = 10L,
@@ -164,12 +176,19 @@ cross_validate_footprints <- function(x_plots, footprints, records,
 print.imputation_validation <- function(x, digits = 3, ...) {
   cat("Imputation validation: ", x$label, ", k = ", x$k, ", n = ", x$n, "\n",
       sep = "")
-  s <- x$stats
+  s <- x$stats[c("attribute", "r", "r2", "rmse", "rmse_pct", "rmse_scaled", "bias",
+                 "bias_pct")]
   s[-1L] <- lapply(s[-1L], signif, digits)
   print(s, row.names = FALSE)
   if (!is.null(x$overlap)) {
     t <- x$overlap
     t[-1L] <- lapply(t[-1L], round, digits)
+    print(t, row.names = FALSE)
+  }
+  if (!is.null(x$uncertainty)) {
+    cat("Uncertainty (standard errors against errors of withheld samples):\n")
+    t <- x$uncertainty
+    t[-1L] <- lapply(t[-1L], signif, digits)
     print(t, row.names = FALSE)
   }
   invisible(x)

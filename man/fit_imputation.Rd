@@ -68,7 +68,8 @@ alternative), \code{"msnPP"} and \code{"nn"}.}
 \item{x_vars}{Predictor names. Defaults to all numeric columns of \code{x}, or
 all bands of \code{stack}.}
 
-\item{stack}{Optional Earth Engine predictor image sampled at \code{x}.}
+\item{stack}{Optional predictors sampled at \code{x}: an Earth Engine image or a
+\code{SpatRaster}.}
 
 \item{scale}{Sampling scale in metres when \code{stack} is used. Use the scale of
 the intended map.}

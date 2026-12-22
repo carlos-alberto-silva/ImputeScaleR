@@ -22,6 +22,7 @@
 }
 
 .is_extract <- function(stack, geom, bands, scale, chunk = 1000L) {
+  if (.is_local(stack)) return(.is_extract_local(stack, geom, bands))
   ee <- .is_ee()
   if (inherits(geom, "SpatVector")) geom <- sf::st_as_sf(geom)
   cols <- c("ref", bands)
@@ -49,32 +50,45 @@
 #' at which the map will be made: predictors read at 10 m and at 30 m differ
 #' enough to change which neighbor is nearest.
 #'
-#' @param stack Earth Engine image.
+#' @param stack Earth Engine image, or a `SpatRaster` on your computer.
 #' @param points `sf` or `SpatVector` points.
 #' @param bands Band names; all by default.
-#' @param scale Scale in metres.
+#' @param scale Scale in metres. Local rasters are read at their own resolution.
 #' @return A data frame with `row`, the row of `points`, and one column per
 #'   band. Points over masked pixels are absent.
 #' @export
 extract_predictors <- function(stack, points, bands = NULL, scale = 30) {
   if (is.null(bands)) {
-    bands <- unlist(.is_info(.is_ee()$Image(stack)$bandNames()))
+    bands <- if (.is_local(stack)) names(stack) else
+      unlist(.is_info(.is_ee()$Image(stack)$bandNames()))
   }
   .is_extract(stack, points, bands, scale)
 }
 
-#' Map neighbors wall-to-wall in Earth Engine
+#' Map neighbors wall-to-wall, in Earth Engine or on your computer
 #'
-#' @param object A `imputer`, trained with either engine.
-#' @param stack Earth Engine image whose bands include the predictors.
-#' @param aoi Optional Earth Engine geometry used to clip.
+#' With an Earth Engine image the map is computed in the cloud. With a local
+#' `SpatRaster` of the same predictors everything runs on your computer, block by
+#' block, and no Earth Engine account is needed.
+#'
+#' @param object An `imputer`. Local rasters need a model trained with
+#'   `engine = "local"`; Earth Engine images take either.
+#' @param stack Earth Engine image or `SpatRaster` whose bands include the
+#'   predictors, under the names used in the model.
+#' @param aoi Optional area: an Earth Engine geometry for images; `sf`,
+#'   `SpatVector` or `SpatExtent` for local rasters.
 #' @param k Neighbors per pixel.
-#' @return An Earth Engine image with float bands `neighbor_1..k` (row number of the
-#'   neighbor in `object$plots`), `dist_1..k` and `novelty`. Through it
-#'   every pixel points to a complete field record. Export it with
-#'   `map_download()`.
+#' @param file,overwrite For local rasters, an optional GeoTIFF to write to.
+#' @return An image of the same kind as `stack` with bands `neighbor_1..k` (row
+#'   number of the neighbor in `object$plots`), `dist_1..k` and `novelty`.
+#'   Through it every pixel points to a complete field record. Save Earth Engine
+#'   maps with [download_map()] and draw either kind with [plot_map()].
 #' @export
-map_neighbors <- function(object, stack, aoi = NULL, k = object$k) {
+map_neighbors <- function(object, stack, aoi = NULL, k = object$k, file = NULL,
+                          overwrite = FALSE) {
+  stopifnot(inherits(object, "imputer"))
+  if (.is_local(stack)) return(.is_map_local(object, stack, aoi, k, file, overwrite))
+  if (!is.null(file)) stop("Save Earth Engine maps with download_map().", call. = FALSE)
   ee <- .is_ee()
   k <- min(as.integer(k), object$n_ref)
   z <- .is_encode_image(object, stack)
@@ -102,7 +116,33 @@ map_neighbors <- function(object, stack, aoi = NULL, k = object$k) {
 }
 
 .is_image_k <- function(img) {
-  sum(grepl("^neighbor_[0-9]+$", unlist(.is_info(img$bandNames()))))
+  b <- if (.is_local(img)) names(img) else unlist(.is_info(img$bandNames()))
+  k <- sum(grepl("^neighbor_[0-9]+$", b))
+  if (!k) stop("'map' must come from map_neighbors().", call. = FALSE)
+  k
+}
+
+# Factor per attribute that brings the standard errors in line with the errors
+# of withheld plots.
+.is_inflation <- function(vars, k, calibration) {
+  if (k < 2L) {
+    stop("Uncertainty needs several neighbors: use map_neighbors(k = 5) or more.",
+         call. = FALSE)
+  }
+  out <- stats::setNames(rep(1, length(vars)), vars)
+  if (is.null(calibration)) return(out)
+  u <- if (inherits(calibration, "imputation_validation")) calibration$uncertainty
+  if (is.null(u)) {
+    stop("'calibration' must be a result of cross_validate() with k of 2 or more.",
+         call. = FALSE)
+  }
+  if (calibration$k != k) {
+    stop(sprintf("The calibration has k = %d, the map k = %d.", calibration$k, k),
+         call. = FALSE)
+  }
+  f <- u$error_ratio[match(vars, u$attribute)]
+  if (anyNA(f)) stop("Not validated: ", paste(vars[is.na(f)], collapse = ", "), call. = FALSE)
+  stats::setNames(f, vars)
 }
 
 .is_image_weights <- function(img, k, weights) {
@@ -123,22 +163,39 @@ map_neighbors <- function(object, stack, aoi = NULL, k = object$k) {
 #' consistent.
 #'
 #' @param object A `imputer`.
-#' @param map Image from [map_neighbors()].
+#' @param map Result of [map_neighbors()]: an Earth Engine image or a
+#'   `SpatRaster`, computed locally or downloaded.
 #' @param vars Numeric columns of `object$plots`; all of them by default. Any
 #'   column added there, for example volume, can be mapped too.
 #' @param weights Neighbor weighting; see [get_records()].
-#' @return An Earth Engine image with one band per attribute. Ratios such as
+#' @param uncertainty Add a band `<attribute>_se` with the standard error of
+#'   prediction of every pixel? It needs a map with several neighbors, better
+#'   five or more: it measures how much the plots most similar to the pixel
+#'   disagree with each other.
+#' @param calibration Optional result of [cross_validate()] made with the same
+#'   `k`. The standard errors are then multiplied by the ratio of the errors
+#'   found for withheld plots to the errors expected.
+#' @details The standard error describes one pixel compared with one new field
+#'   plot. Errors of neighboring pixels are alike, so the uncertainty of a stand
+#'   or landscape total does not follow from adding pixels as if they were
+#'   independent. It cannot show conditions without any similar plot: read it
+#'   next to `novelty`, where values above 1 mark extrapolation.
+#' @return An image of the same kind as `map` with one band per attribute. Ratios such as
 #'   QMD are formed from averaged components, as they would be from the pooled
 #'   records.
 #' @export
 map_attributes <- function(object, map, vars = NULL,
-                                weights = c("distance", "equal")) {
+                                weights = c("distance", "equal"),
+                           uncertainty = FALSE, calibration = NULL) {
   weights <- match.arg(weights)
-  ee <- .is_ee()
   p <- object$plots
   if (is.null(vars)) vars <- names(p)[vapply(p, is.numeric, TRUE)]
   .is_check_x(p, vars)
+  local <- .is_local(map)
   k <- .is_image_k(map)
+  infl <- if (uncertainty) .is_inflation(vars, k, calibration)
+  if (local) return(.is_attributes_local(object, map, vars, weights, infl))
+  ee <- .is_ee()
   w <- .is_image_weights(map, k, weights)
   from <- as.list(seq_len(nrow(p)))
   avg <- function(values) {
@@ -147,21 +204,32 @@ map_attributes <- function(object, map, vars = NULL,
         remap(from, as.list(as.numeric(values)))$toDouble()$multiply(w[[j]])
     }))
   }
-  ee$Image$cat(lapply(vars, function(v) {
+  mean_of <- lapply(vars, function(v) {
     r <- object$records$ratios[[v]]
     img <- if (is.null(r)) avg(p[[v]]) else {
       avg(r$num)$divide(avg(r$den)$max(1e-9))$multiply(r$scale)$pow(r$power)
     }
     img$rename(v)
-  }))$toFloat()
+  })
+  if (uncertainty) {
+    s2 <- Reduce(function(a, b) a$add(b), lapply(w, function(v) v$pow(2)))
+    mean_of <- c(mean_of, lapply(vars, function(v) {
+      y <- as.numeric(p[[v]])
+      avg(y^2)$subtract(avg(y)$pow(2))$max(0)$divide(s2$multiply(-1)$add(1))$
+        multiply(s2$add(1))$sqrt()$multiply(infl[[v]])$rename(paste0(v, "_se"))
+    }))
+  }
+  # Band arithmetic drops the area the map was clipped to.
+  ee$Image$cat(mean_of)$toFloat()$clip(map$geometry())
 }
 
 #' Read neighbors from a neighbor map at points
 #'
 #' @param object A `imputer`.
-#' @param map Image from [map_neighbors()].
+#' @param map Result of [map_neighbors()]: an Earth Engine image or a
+#'   `SpatRaster`, computed locally or downloaded.
 #' @param points `sf` or `SpatVector` points.
-#' @param scale Scale in metres.
+#' @param scale Scale in metres, for Earth Engine images.
 #' @return The same table as [find_neighbors()], ready for
 #'   [get_records()]; `target` is the row of `points`.
 #' @export
@@ -177,15 +245,16 @@ extract_neighbors <- function(object, map, points, scale = 30) {
 
 #' Pooled records for zones
 #'
-#' Earth Engine tallies the area assigned to each neighbor inside every polygon,
-#' and the records are combined in proportion. No raster is downloaded, so
-#' this scales to large landscapes. For tree lists the result is the stand tree
+#' Tallies the area assigned to each neighbor inside every polygon,
+#' and the records are combined in proportion. With an Earth Engine map this
+#' happens in the cloud and no raster is downloaded. For tree lists the result is the stand tree
 #' list that growth models need.
 #'
 #' @param object An `imputer`.
-#' @param map Image from [map_neighbors()].
+#' @param map Result of [map_neighbors()]: an Earth Engine image or a
+#'   `SpatRaster`, computed locally or downloaded.
 #' @param zones `sf` or `SpatVector` polygons, or an Earth Engine geometry.
-#' @param scale Scale in metres.
+#' @param scale Scale in metres, for Earth Engine images.
 #' @param weights Neighbor weighting; see [get_records()].
 #' @return A data table with one row per zone and record: `zone`,
 #'   `ref_id`, `weight` (share of the mapped area) and the record, with density
@@ -195,6 +264,22 @@ extract_neighbors <- function(object, map, points, scale = 30) {
 summarize_zones <- function(object, map, zones, scale = 30,
                            weights = c("distance", "equal")) {
   weights <- match.arg(weights)
+  res <- if (.is_local(map)) .is_zones_local(object, map, zones, weights) else
+    .is_zones_ee(object, map, zones, scale, weights)
+  if (!nrow(res)) stop("No mapped pixels inside the zones.", call. = FALSE)
+  res <- data.table::as.data.table(
+    stats::aggregate(area ~ zone + ref_id, data = res, FUN = sum))
+  tot <- tapply(res$area, res$zone, sum)
+  data.table::set(res, j = "area_ha",
+                  value = as.numeric(tot[as.character(res$zone)]))
+  data.table::set(res, j = "weight", value = res$area / res$area_ha)
+  data.table::set(res, j = "area", value = NULL)
+  out <- .is_join(object, res[, c("zone", "ref_id", "weight")], "zone")
+  data.table::setattr(out, "neighbors", res)
+  out[]
+}
+
+.is_zones_ee <- function(object, map, zones, scale, weights) {
   ee <- .is_ee()
   if (inherits(zones, "python.builtin.object")) {
     geoms <- list(zones)
@@ -224,16 +309,5 @@ summarize_zones <- function(object, map, zones, scale = 30,
       ref_id = object$plots$ref_id[vapply(g, function(r) as.integer(r$ref_id), 1L)],
       area = vapply(g, function(r) as.numeric(r$sum), 1))
   })
-  res <- data.table::rbindlist(res)
-  if (!nrow(res)) stop("No mapped pixels inside the zones.", call. = FALSE)
-  res <- data.table::as.data.table(
-    stats::aggregate(area ~ zone + ref_id, data = res, FUN = sum))
-  tot <- tapply(res$area, res$zone, sum)
-  data.table::set(res, j = "area_ha",
-                  value = as.numeric(tot[as.character(res$zone)]))
-  data.table::set(res, j = "weight", value = res$area / res$area_ha)
-  data.table::set(res, j = "area", value = NULL)
-  out <- .is_join(object, res[, c("zone", "ref_id", "weight")], "zone")
-  data.table::setattr(out, "neighbors", res)
-  out[]
+  data.table::rbindlist(res)
 }

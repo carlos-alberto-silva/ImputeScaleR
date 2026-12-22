@@ -36,13 +36,10 @@ vox <- rbindlist(lapply(seq_len(n), function(i) { g <- CJ(x = -4.5:4.5, y = -4.5
   u <- rbind(litter, sh, cr, fill = TRUE); cbind(plot_id = sprintf("V%02d", i), u[, .(bulk_density = sum(bulk_density), fuel = fuel[1]), .(x, y, z)]) }))
 fuel_example <- list(voxels = plain(vox), plots = data.frame(plot_id = sprintf("V%02d", seq_len(n)), canopy_cover = round(pmin(pmax(cover + rnorm(n, 0, .05), 0), 1), 3), shrub_index = round(pmin(pmax(shrub + rnorm(n, 0, .05), 0), 1), 3)))
 
-# 5. SIMULATED wildlife detections at 150 camera sites
-set.seed(11); n <- 150; site <- sprintf("S%03d", seq_len(n)); cover <- runif(n); water <- runif(n)
-pr <- cbind(deer = plogis(5 * (cover - .5)), quail = plogis(-8 * (cover - .4)), otter = plogis(-10 * (water - .25)), panther = .08 * cover)
-y <- matrix(rbinom(length(pr), 1, pr), n, dimnames = list(NULL, colnames(pr))); nights <- sample(20:60, n, TRUE); w <- which(y == 1, arr.ind = TRUE)
-det <- data.frame(site_id = site[w[, 1]], species = colnames(y)[w[, 2]], detections = 1 + rpois(nrow(w), 2)); det <- plain(det[order(det$site_id), ])
-total <- tapply(det$detections, factor(det$site_id, site), sum); total[is.na(total)] <- 0
-wildlife_example <- list(detections = det, sites = data.frame(site_id = site, richness = rowSums(y), y, per_100_nights = round(100 * as.numeric(total) / nights, 1), nights = nights),
-  predictors = data.frame(site_id = site, forest_cover = round(cover + rnorm(n, 0, .05), 3), water_distance = round(water + rnorm(n, 0, .05), 3)))
-for (o in c("florida_plots", "florida_trees", "florida_cells", "gedi_example", "fuel_example", "wildlife_example")) save(list = o, file = file.path("data", paste0(o, ".rda")), compress = "xz", version = 2)
+# 5. Pines of an 80 x 80 m part of the scene imputed by 01_scripts/08_fia_virtual_forest.R; positions and lean SIMULATED
+s <- as.data.table(readRDS(file.path(src, "fia_scene.rds"))$stems); o <- c(min(s$x) + 60, min(s$y) + 130)
+s <- s[species %in% c("PIEL", "PITA", "PIPA2", "PICL") & ht > 3 & x >= o[1] & x <= o[1] + 80 & y >= o[2] & y <= o[2] + 80]
+pine_forest <- plain(s[, .(x = round(x, 2), y = round(y, 2), dbh = round(dbh, 1), ht = round(ht, 1), species, common, crown_ratio, status, broken_ht = round(broken_ht, 1), lean = round(lean), azimuth = round(azimuth), lean_simulated)])
+
+for (o in c("pine_forest", "florida_plots", "florida_trees", "florida_cells", "gedi_example", "fuel_example")) save(list = o, file = file.path("data", paste0(o, ".rda")), compress = "xz", version = 2)
 cat("done\n"); print(file.size(list.files("data", full.names = TRUE)) / 1e3)

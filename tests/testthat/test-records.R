@@ -1,16 +1,7 @@
-# Wildlife: 150 survey sites, detections driven by forest cover and distance to water.
-wildlife <- function(n = 150, seed = 11) {
-  set.seed(seed); site <- sprintf("S%03d", seq_len(n)); cover <- runif(n); water <- runif(n)
-  p <- cbind(deer = plogis(5 * (cover - .5)), quail = plogis(-8 * (cover - .4)), otter = plogis(-10 * (water - .25)), panther = .08 * cover)
-  y <- matrix(rbinom(length(p), 1, p), n, dimnames = list(site, colnames(p))); hours <- sample(20:60, n, TRUE); w <- which(y == 1, arr.ind = TRUE)
-  list(x = data.frame(site_id = site, ndvi = cover + rnorm(n, 0, .05), wet = water + rnorm(n, 0, .05), noise = rnorm(n)), y = y,
-       seen = data.frame(site_id = site[w[, 1]], species = colnames(y)[w[, 2]], camera = "cam.jpg"),
-       sites = data.frame(site_id = site, richness = rowSums(y), y, per_hour = rowSums(y) / hours))
-}
-w <- wildlife()
+w <- quadrats()
 rec <- field_records(w$seen, id = "site_id", attributes = w$sites, composition = colnames(w$y), overlap = list(species = w$y))
 
-test_that("wildlife records impute, keep empty sites and beat random plots", {
+test_that("plant lists impute, keep empty quadrats and beat random plots", {
   expect_s3_class(rec, "field_records"); expect_gt(sum(w$sites$richness == 0), 3); expect_equal(nrow(rec$attributes), 150)
   for (m in c("randomForest", "msn", "gnn", "euclidean")) {
     v <- cross_validate(w$x, rec, ref_id = w$x$site_id, x_vars = c("ndvi", "wet", "noise"), method = m, ridge = .05)
@@ -18,7 +9,7 @@ test_that("wildlife records impute, keep empty sites and beat random plots", {
   }
   f <- fit_imputation(w$x, rec, ref_id = w$x$site_id, x_vars = c("ndvi", "wet"), method = "euclidean")
   nn <- find_neighbors(f, w$x, k = 1); expect_equal(nn$neighbor_1, w$x$site_id)
-  g <- get_records(f, nn); expect_equal(nrow(g), nrow(w$seen)); expect_true(all(c("species", "camera") %in% names(g)))
+  g <- get_records(f, nn); expect_equal(nrow(g), nrow(w$seen)); expect_true(all(c("species", "photo") %in% names(g)))
   expect_setequal(setdiff(nn$target, g$target), which(w$sites$richness == 0))
   expect_error(simulate_positions(f, nn, 1:150, 1:150), "density column"); expect_error(place_records(f, nn, 1:150, 1:150), "no coordinates")
 })

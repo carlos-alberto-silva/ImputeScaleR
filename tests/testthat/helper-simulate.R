@@ -14,3 +14,12 @@ simulate_treelists <- function(n = 150, p_noise = 3, seed = 1) {
   for (j in seq_len(p_noise)) x[[paste0("n", j)]] <- rnorm(n)
   list(x = x, trees = trees)
 }
+# Plant lists: 150 quadrats, presence driven by canopy cover and distance to water.
+quadrats <- function(n = 150, seed = 11) {
+  set.seed(seed); site <- sprintf("S%03d", seq_len(n)); cover <- runif(n); water <- runif(n)
+  p <- cbind(palmetto = plogis(5 * (cover - .5)), wiregrass = plogis(-8 * (cover - .4)), fern = plogis(-10 * (water - .25)), orchid = .08 * cover)
+  y <- matrix(rbinom(length(p), 1, p), n, dimnames = list(site, colnames(p))); hours <- sample(20:60, n, TRUE); w <- which(y == 1, arr.ind = TRUE)
+  list(x = data.frame(site_id = site, ndvi = cover + rnorm(n, 0, .05), wet = water + rnorm(n, 0, .05), noise = rnorm(n)), y = y,
+       seen = data.frame(site_id = site[w[, 1]], species = colnames(y)[w[, 2]], photo = "q.jpg"),
+       sites = data.frame(site_id = site, richness = rowSums(y), y, per_hour = rowSums(y) / hours))
+}

@@ -191,3 +191,16 @@ test_that("all fire classes draw in all styles", {
     f <- tempfile(fileext = ".html"); expect_silent(do.call(plot_scene_3d, c(list(d, form = "cone", file = f), a))); expect_gt(file.size(f), 1e4) }
   s <- simulate_fall(d, direction = 90, spread = 0); expect_equal(s$azimuth, c(0, 0, 0, 0, 0, 90, 90, 90, 90)); expect_equal(s$lean, c(rep(0, 8), 90))
 })
+
+test_that("theta turns the scene about the vertical axis without rolling it", {
+  skip_if_not_installed("rgl"); old <- options(rgl.useNULL = TRUE); on.exit(options(old)); rgl::open3d(); on.exit(rgl::close3d(), add = TRUE)
+  up <- function(theta) { ImputeScaleR:::.is_scene_view(theta, -70, 1); (rgl::par3d("userMatrix") %*% c(0, 0, 1, 0))[1:3] }
+  expect_equal(up(35), up(0), tolerance = 1e-6); expect_equal(up(35)[1], 0, tolerance = 1e-6)
+})
+
+test_that("bright pixels survive being saved in 8 bits", {
+  v <- array(100, c(1, 3, 3)); v[1, 2, 1] <- NA; v[1, 3, ] <- NA
+  b <- .is_scene_bright(v); expect_equal(b[1, 1, ], rep(100, 3)); expect_equal(b[1, 2, ], c(255, 100, 100)); expect_equal(b[1, 3, ], rep(0, 3))
+  skip_if_not_installed("terra"); r <- terra::rast(terra::ext(0, 100, 0, 100), resolution = 10, crs = "EPSG:32616", nlyrs = 3); terra::values(r) <- cbind(rep(255, 100), 120, 90)
+  f <- tempfile(fileext = ".tif"); terra::writeRaster(r, f, datatype = "INT2S"); g <- get_imagery(f, c(20, 80, 20, 80), "EPSG:32616", scale = 10, buffer = 0); h <- tempfile(fileext = ".tif"); terra::writeRaster(g, h, datatype = "INT1U"); expect_false(anyNA(terra::values(terra::rast(h)))); expect_equal(max(terra::values(g)), 254)
+})

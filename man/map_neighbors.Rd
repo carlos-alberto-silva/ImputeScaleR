@@ -2,25 +2,39 @@
 % Please edit documentation in R/map.R
 \name{map_neighbors}
 \alias{map_neighbors}
-\title{Map neighbors wall-to-wall in Earth Engine}
+\title{Map neighbors wall-to-wall, in Earth Engine or on your computer}
 \usage{
-map_neighbors(object, stack, aoi = NULL, k = object$k)
+map_neighbors(
+  object,
+  stack,
+  aoi = NULL,
+  k = object$k,
+  file = NULL,
+  overwrite = FALSE
+)
 }
 \arguments{
-\item{object}{A \code{imputer}, trained with either engine.}
+\item{object}{An \code{imputer}. Local rasters need a model trained with
+\code{engine = "local"}; Earth Engine images take either.}
 
-\item{stack}{Earth Engine image whose bands include the predictors.}
+\item{stack}{Earth Engine image or \code{SpatRaster} whose bands include the
+predictors, under the names used in the model.}
 
-\item{aoi}{Optional Earth Engine geometry used to clip.}
+\item{aoi}{Optional area: an Earth Engine geometry for images; \code{sf},
+\code{SpatVector} or \code{SpatExtent} for local rasters.}
 
 \item{k}{Neighbors per pixel.}
+
+\item{file, overwrite}{For local rasters, an optional GeoTIFF to write to.}
 }
 \value{
-An Earth Engine image with float bands \code{neighbor_1..k} (row number of the
-neighbor in \code{object$plots}), \code{dist_1..k} and \code{novelty}. Through it
-every pixel points to a complete field record. Export it with
-\code{map_download()}.
+An image of the same kind as \code{stack} with bands \code{neighbor_1..k} (row
+number of the neighbor in \code{object$plots}), \code{dist_1..k} and \code{novelty}.
+Through it every pixel points to a complete field record. Save Earth Engine
+maps with \code{\link[=download_map]{download_map()}} and draw either kind with \code{\link[=plot_map]{plot_map()}}.
 }
 \description{
-Map neighbors wall-to-wall in Earth Engine
+With an Earth Engine image the map is computed in the cloud. With a local
+\code{SpatRaster} of the same predictors everything runs on your computer, block by
+block, and no Earth Engine account is needed.
 }

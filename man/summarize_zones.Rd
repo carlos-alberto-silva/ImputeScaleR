@@ -15,11 +15,12 @@ summarize_zones(
 \arguments{
 \item{object}{An \code{imputer}.}
 
-\item{map}{Image from \code{\link[=map_neighbors]{map_neighbors()}}.}
+\item{map}{Result of \code{\link[=map_neighbors]{map_neighbors()}}: an Earth Engine image or a
+\code{SpatRaster}, computed locally or downloaded.}
 
 \item{zones}{\code{sf} or \code{SpatVector} polygons, or an Earth Engine geometry.}
 
-\item{scale}{Scale in metres.}
+\item{scale}{Scale in metres, for Earth Engine images.}
 
 \item{weights}{Neighbor weighting; see \code{\link[=get_records]{get_records()}}.}
 }
@@ -30,8 +31,8 @@ columns expressed per unit area of the zone. Attribute \code{"neighbors"} holds
 the neighbor shares and the mapped area \code{area_ha} of each zone.
 }
 \description{
-Earth Engine tallies the area assigned to each neighbor inside every polygon,
-and the records are combined in proportion. No raster is downloaded, so
-this scales to large landscapes. For tree lists the result is the stand tree
+Tallies the area assigned to each neighbor inside every polygon,
+and the records are combined in proportion. With an Earth Engine map this
+happens in the cloud and no raster is downloaded. For tree lists the result is the stand tree
 list that growth models need.
 }

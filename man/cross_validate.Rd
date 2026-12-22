@@ -63,8 +63,16 @@ the overlap measures of the records. Overlap is the shared share of a
 distribution, from 0 to 1 (Bray-Curtis similarity): trees per hectare over
 DBH classes and basal area over species for tree lists, load over height
 for voxels. Each is given next to its value for randomly chosen neighbors.
+With \code{k} of 2 or more, \verb{$uncertainty} checks the standard errors that
+\code{\link[=map_attributes]{map_attributes()}} can map: the RMSE of the withheld plots, the RMSE
+\code{expected} from the standard errors, their ratio, and the share of plots
+within the 90 percent interval before and after multiplying by the ratio.
 }
 \description{
 The model is refitted without each fold, and a sample can never be its own
 neighbor.
+}
+\seealso{
+\code{\link[=accuracy_metrics]{accuracy_metrics()}} for RMSE, bias and other metrics, and
+\code{\link[=plot.imputation_validation]{plot.imputation_validation()}} for the 1:1 figure.
 }
