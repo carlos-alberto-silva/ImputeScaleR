@@ -338,7 +338,7 @@ modified Copernicus Sentinel data (2023, 2024) and ESA WorldCover data.
 The model `pine_evolveduk.obj.txt` is adapted from
 ["Pine Tree"](https://sketchfab.com/3d-models/pine-tree-d45218a3fab349e5b1de040f29e7b6f9) by evolveduk,
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): converted to OBJ, scaled to a height of 1, and
-its textures replaced by cut-out shapes. The eight fire classes follow SilvaLiDAR Air.
+its textures replaced by cut-out shapes. The eight fire classes follow SilvaLiDAR Air. The cover and hexagon also show this pine, rendered from several angles and recolored.
 
 # Acknowledgements
 
