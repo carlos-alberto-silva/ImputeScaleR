@@ -320,9 +320,8 @@ plot_map <- function(map, bands = NULL, region = NULL, scale = NULL,
     if (diff(lim) <= 0) lim <- lim + c(-0.5, 0.5)
     terra::plot(terra::clamp(r[[b]], lim[1L], lim[2L]), col = pal, type = "continuous",
                 range = lim, colNA = na_color, axes = FALSE, box = TRUE,
-                maxcell = max_pixels, mar = c(1, 1, 2.2, 4.5))
-    graphics::mtext(if (b %in% names(labels)) labels[[b]] else b, side = 3, line = 0.4,
-                    adj = 0, font = 2)
+                maxcell = max_pixels, mar = c(1, 1, 2.2, 4.5),
+                main = if (b %in% names(labels)) labels[[b]] else b, cex.main = 1)
     w <- diff(graphics::par("usr")[1:2])
     if (!terra::is.lonlat(r, perhaps = TRUE, warn = FALSE)) {
       d <- pretty(c(0, w / 3), 1)[2L]

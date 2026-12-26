@@ -15,10 +15,23 @@
 
 # A fixed grid: by default Earth Engine samples on the projection of the first
 # band, so the same point could read different pixels from stack and from map.
-.is_sample_fc <- function(stack, geom, bands, scale) {
+.is_sample_fc <- function(stack, geom, bands, scale, tile_scale = 4L) {
   .is_ee()$Image(stack)$select(as.list(bands))$sampleRegions(
     collection = .is_points_fc(geom), scale = scale,
-    projection = "EPSG:4326", tileScale = 4L)
+    projection = "EPSG:4326", tileScale = tile_scale)
+}
+
+# Each scattered point makes Earth Engine compute a whole tile against every
+# reference. On a memory error use smaller tiles, then fewer points per request.
+.is_with_less_memory <- function(i, get, tile_scale = 4L) {
+  tryCatch(get(i, tile_scale), error = function(e) {
+    if (!grepl("memory|timed out", conditionMessage(e), ignore.case = TRUE)) stop(e)
+    if (tile_scale < 16L) return(.is_with_less_memory(i, get, 16L))
+    if (length(i) < 2L) stop(e)
+    h <- length(i) %/% 2L
+    rbind(.is_with_less_memory(i[seq_len(h)], get, 16L),
+          .is_with_less_memory(i[-seq_len(h)], get, 16L))
+  })
 }
 
 .is_extract <- function(stack, geom, bands, scale, chunk = 1000L) {
@@ -29,17 +42,20 @@
   out <- list()
   for (s in seq.int(1L, nrow(geom), by = chunk)) {
     i <- s:min(s + chunk - 1L, nrow(geom))
-    fc <- .is_sample_fc(stack, geom[i, ], bands, scale)
-    v <- .is_info(fc$reduceColumns(ee$Reducer$toList(length(cols)),
-                                   as.list(cols))$get("list"))
-    if (!length(v)) next
-    v <- matrix(unlist(v), ncol = length(cols), byrow = TRUE)
-    v[, 1L] <- i[v[, 1L]]
-    out[[length(out) + 1L]] <- v
+    out[[length(out) + 1L]] <- .is_with_less_memory(i, function(j, tile_scale) {
+      fc <- .is_sample_fc(stack, geom[j, ], bands, scale, tile_scale)
+      v <- .is_info(fc$reduceColumns(ee$Reducer$toList(length(cols)),
+                                     as.list(cols))$get("list"))
+      if (!length(v)) return(NULL)
+      v <- matrix(unlist(v), ncol = length(cols), byrow = TRUE)
+      v[, 1L] <- j[v[, 1L]]
+      v
+    })
   }
-  if (!length(out)) stop("The stack has no valid pixels at the points.",
+  out <- do.call(rbind, out)
+  if (is.null(out)) stop("The stack has no valid pixels at the points.",
                          call. = FALSE)
-  out <- as.data.frame(do.call(rbind, out))
+  out <- as.data.frame(out)
   names(out) <- c("row", bands)
   out[order(out$row), ]
 }

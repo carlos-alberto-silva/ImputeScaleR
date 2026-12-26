@@ -29,3 +29,10 @@ test_that("attributes and zonal records agree with the plots", {
   mean_ba <- unlist(.is_info(map_attributes(f, map, "BA")$reduceRegion(ee$Reducer$mean(), ee$Geometry$Point(as.list(unname(sf::st_coordinates(new_pts)[1, ])))$buffer(250), 10)))
   expect_equal(y[zone == 1, sum(pi / 40000 * dbh^2 * tph)], unname(mean_ba), tolerance = .02)
 })
+
+test_that("scattered points are read from a map with many references", {
+  v <- c(sprintf("A%02d", 0:63), "elevation"); big <- ee$ImageCollection("GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL")$filterDate("2023-01-01", "2024-01-01")$mosaic()$addBands(ee$Image("NASA/NASADEM_HGT/001")$select("elevation"))
+  f <- fit_imputation(florida_plots, field_records(florida_trees, summary = "trees", plots = florida_plots$plot_id), ref_id = florida_plots$plot_id, x_vars = v, method = "euclidean", k = 5); set.seed(4)
+  p <- sf::st_as_sf(data.frame(lon = runif(60, -85.7, -85.3), lat = runif(60, 30, 30.4)), coords = c("lon", "lat"), crs = 4326); g <- extract_neighbors(f, map_neighbors(f, big), p, 30); l <- find_neighbors(f, extract_predictors(big, p, v, 30))
+  expect_equal(nrow(g), nrow(l)); expect_equal(g$neighbor_1, l$neighbor_1)
+})

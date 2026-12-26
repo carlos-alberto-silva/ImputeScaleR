@@ -120,3 +120,9 @@ test_that("forest leaves without references contribute zero, not NA", {
   lv <- f$encoder$leaves[[1]][[1]]; f$encoder$leaves[[1]][[1]] <- lv[rownames(lv) != nd, , drop = FALSE]
   expect_false(anyNA(.is_encode(f$encoder, x))); expect_false(any(grepl("NA", unlist(.is_forest_strings(f$encoder, vars)))))
 })
+
+test_that("requests that exceed the memory limit are made smaller", {
+  log <- list(); get <- function(i, ts) { log[[length(log) + 1L]] <<- c(length(i), ts); if (ts < 16L || length(i) > 3L) stop("User memory limit exceeded."); cbind(i, ts) }
+  r <- .is_with_less_memory(11:20, get); expect_equal(r[, 1], 11:20, ignore_attr = TRUE); expect_equal(log[[1]], c(10, 4)); expect_equal(log[[2]], c(10, 16))
+  expect_error(.is_with_less_memory(1:4, function(i, ts) stop("Band not found")), "Band not found"); expect_error(.is_with_less_memory(1:4, function(i, ts) stop("memory")), "memory")
+})
